@@ -1,0 +1,17 @@
+
+# Compiled files
+*.exe
+*.o
+*.obj
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+
+# VS Code settings
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
