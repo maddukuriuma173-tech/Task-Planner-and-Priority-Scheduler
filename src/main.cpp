@@ -2,9 +2,171 @@
 #include <iostream>
 #include <string>
 #include <limits>
+#include <cctype>
 #include "TaskManager.h"
 
 using namespace std;
+
+// Check whether a string contains only digits
+bool isInteger(const string& value) {
+    if (value.empty()) return false;
+
+    for (char ch : value) {
+        if (!isdigit(static_cast<unsigned char>(ch))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Check whether title contains only alphabets and spaces
+bool isValidTitle(const string& value) {
+    if (value.empty()) return false;
+
+    bool hasLetter = false;
+
+    for (char ch : value) {
+        if (isalpha(static_cast<unsigned char>(ch))) {
+            hasLetter = true;
+        }
+        else if (ch != ' ') {
+            return false;
+        }
+    }
+
+    return hasLetter;
+}
+
+// Check whether date is a valid YYYY-MM-DD date
+bool isValidDate(const string& date) {
+    if (date.size() != 10 ||
+        date[4] != '-' || date[7] != '-') {
+        return false;
+    }
+
+    string yearText = date.substr(0, 4);
+    string monthText = date.substr(5, 2);
+    string dayText = date.substr(8, 2);
+
+    if (!isInteger(yearText) ||
+        !isInteger(monthText) ||
+        !isInteger(dayText)) {
+        return false;
+    }
+
+    int year = stoi(yearText);
+    int month = stoi(monthText);
+    int day = stoi(dayText);
+
+    if (year < 1 || month < 1 || month > 12) {
+        return false;
+    }
+
+    int daysInMonth[] = {
+        31, 28, 31, 30, 31, 30,
+        31, 31, 30, 31, 30, 31
+    };
+
+    bool leapYear =
+        (year % 400 == 0) ||
+        (year % 4 == 0 && year % 100 != 0);
+
+    if (leapYear) {
+        daysInMonth[1] = 29;
+    }
+
+    return day >= 1 && day <= daysInMonth[month - 1];
+}
+
+// Read a non-empty string
+string readNonEmpty(const string& prompt) {
+    string value;
+
+    while (true) {
+        cout << prompt;
+        getline(cin, value);
+
+        if (!value.empty() &&
+            value.find_first_not_of(" \t") != string::npos) {
+            return value;
+        }
+
+        cout << "Input cannot be empty. Please try again.\n";
+    }
+}
+
+// Read integer-only Task ID
+string readTaskID(const string& prompt) {
+    string id;
+
+    while (true) {
+        cout << prompt;
+        getline(cin, id);
+
+        if (isInteger(id)) {
+            return id;
+        }
+
+        cout << "Invalid Task ID! Enter digits only.\n";
+    }
+}
+
+// Read alphabet-only task title
+string readTitle(const string& prompt) {
+    string title;
+
+    while (true) {
+        cout << prompt;
+        getline(cin, title);
+
+        if (isValidTitle(title)) {
+            return title;
+        }
+
+        cout << "Invalid title! Use alphabets and spaces only.\n";
+    }
+}
+
+// Read a valid date
+string readDate(const string& prompt) {
+    string date;
+
+    while (true) {
+        cout << prompt;
+        getline(cin, date);
+
+        if (isValidDate(date)) {
+            return date;
+        }
+
+        cout << "Invalid date! Enter a valid date in YYYY-MM-DD format.\n";
+    }
+}
+
+// Read a positive integer
+int readPositiveInteger(const string& prompt) {
+    string value;
+
+    while (true) {
+        cout << prompt;
+        getline(cin, value);
+
+        if (isInteger(value)) {
+            try {
+                int number = stoi(value);
+
+                if (number > 0) {
+                    return number;
+                }
+            }
+            catch (...) {
+                // Handle numbers outside the int range
+            }
+        }
+
+        cout << "Invalid input! Enter a positive integer.\n";
+    }
+}
 
 // Display application menu
 void displayMenu() {
@@ -25,53 +187,48 @@ void displayMenu() {
     cout << "11. Exit\n";
 
     cout << "========================================\n";
-    cout << "Enter your choice: ";
 }
 
 // Read task priority
 Priority getPriority() {
-    int choice;
+    string value;
 
     cout << "\nSelect Priority:\n";
     cout << "1. LOW\n";
     cout << "2. MEDIUM\n";
     cout << "3. HIGH\n";
     cout << "4. CRITICAL\n";
-    cout << "Enter priority: ";
 
-    cin >> choice;
+    while (true) {
+        cout << "Enter priority: ";
+        getline(cin, value);
 
-    while (cin.fail() || choice < 1 || choice > 4) {
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        if (isInteger(value) &&
+            value.size() == 1 &&
+            value[0] >= '1' &&
+            value[0] <= '4') {
+            return static_cast<Priority>(value[0] - '0');
+        }
 
-        cout << "Invalid priority. Enter 1 to 4: ";
-        cin >> choice;
+        cout << "Invalid priority! Enter only 1, 2, 3 or 4.\n";
     }
-
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-    return static_cast<Priority>(choice);
 }
 
 // Read task details
 Task readTaskDetails() {
     Task task;
 
-    cout << "Enter Task ID: ";
-    getline(cin, task.taskID);
+    task.taskID = readTaskID("Enter Task ID: ");
+    task.title = readTitle("Enter Title: ");
 
-    cout << "Enter Title: ";
-    getline(cin, task.title);
+    task.description =
+        readNonEmpty("Enter Description: ");
 
-    cout << "Enter Description: ";
-    getline(cin, task.description);
+    task.deadline =
+        readDate("Enter Deadline (YYYY-MM-DD): ");
 
-    cout << "Enter Deadline (YYYY-MM-DD): ";
-    getline(cin, task.deadline);
-
-    cout << "Enter Category: ";
-    getline(cin, task.category);
+    task.category =
+        readNonEmpty("Enter Category: ");
 
     task.priority = getPriority();
     task.status = TaskStatus::PENDING;
@@ -95,22 +252,31 @@ int main() {
 
     cout << "\nApplication initialized successfully!\n";
 
-    int choice;
+    int choice = 0;
 
     do {
         displayMenu();
 
-        cin >> choice;
+        string menuInput;
+        getline(cin, menuInput);
 
-        if (cin.fail()) {
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-            cout << "\nInvalid input. Please enter a number.\n";
+        if (!isInteger(menuInput)) {
+            cout << "\nInvalid input! Enter a number from 1 to 11.\n";
             continue;
         }
 
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        try {
+            choice = stoi(menuInput);
+        }
+        catch (...) {
+            cout << "\nInvalid menu choice.\n";
+            continue;
+        }
+
+        if (choice < 1 || choice > 11) {
+            cout << "\nInvalid choice. Please select 1 to 11.\n";
+            continue;
+        }
 
         switch (choice) {
 
@@ -138,10 +304,9 @@ int main() {
             }
 
             case 3: {
-                string id;
-
-                cout << "\nEnter Task ID to search: ";
-                getline(cin, id);
+                string id = readTaskID(
+                    "\nEnter Task ID to search: "
+                );
 
                 Task* found = manager.searchTask(id);
 
@@ -168,10 +333,9 @@ int main() {
             case 4: {
                 cout << "\n========== UPDATE TASK ==========\n";
 
-                string id;
-
-                cout << "Enter Task ID to update: ";
-                getline(cin, id);
+                string id = readTaskID(
+                    "Enter Task ID to update: "
+                );
 
                 Task* existing = manager.searchTask(id);
 
@@ -183,17 +347,17 @@ int main() {
 
                 Task updated = *existing;
 
-                cout << "Enter New Title: ";
-                getline(cin, updated.title);
+                updated.title =
+                    readTitle("Enter New Title: ");
 
-                cout << "Enter New Description: ";
-                getline(cin, updated.description);
+                updated.description =
+                    readNonEmpty("Enter New Description: ");
 
-                cout << "Enter New Deadline (YYYY-MM-DD): ";
-                getline(cin, updated.deadline);
+                updated.deadline =
+                    readDate("Enter New Deadline (YYYY-MM-DD): ");
 
-                cout << "Enter New Category: ";
-                getline(cin, updated.category);
+                updated.category =
+                    readNonEmpty("Enter New Category: ");
 
                 updated.priority = getPriority();
 
@@ -205,10 +369,9 @@ int main() {
             }
 
             case 5: {
-                string id;
-
-                cout << "\nEnter Task ID to complete: ";
-                getline(cin, id);
+                string id = readTaskID(
+                    "\nEnter Task ID to complete: "
+                );
 
                 manager.completeTask(id);
 
@@ -216,10 +379,9 @@ int main() {
             }
 
             case 6: {
-                string id;
-
-                cout << "\nEnter Task ID to delete: ";
-                getline(cin, id);
+                string id = readTaskID(
+                    "\nEnter Task ID to delete: "
+                );
 
                 manager.deleteTask(id);
 
@@ -235,22 +397,8 @@ int main() {
             }
 
             case 8: {
-                int count;
-
-                cout << "\nEnter number of top tasks to display: ";
-                cin >> count;
-
-                if (cin.fail()) {
-                    cin.clear();
-                    cin.ignore(
-                        numeric_limits<streamsize>::max(), '\n'
-                    );
-                    cout << "Invalid number.\n";
-                    break;
-                }
-
-                cin.ignore(
-                    numeric_limits<streamsize>::max(), '\n'
+                int count = readPositiveInteger(
+                    "\nEnter number of top tasks to display: "
                 );
 
                 manager.displayTopPriorityTasks(count);
@@ -259,10 +407,9 @@ int main() {
             }
 
             case 9: {
-                string currentDate;
-
-                cout << "\nEnter Current Date (YYYY-MM-DD): ";
-                getline(cin, currentDate);
+                string currentDate = readDate(
+                    "\nEnter Current Date (YYYY-MM-DD): "
+                );
 
                 manager.displayOverdueTasks(currentDate);
 
@@ -289,9 +436,6 @@ int main() {
 
                 break;
             }
-
-            default:
-                cout << "\nInvalid choice. Please select 1 to 11.\n";
         }
 
     } while (choice != 11);
