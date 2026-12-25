@@ -26,10 +26,18 @@ bool isValidTitle(const string& value) {
     bool hasLetter = false;
 
     for (char ch : value) {
-        if (isalpha(static_cast<unsigned char>(ch))) {
+        unsigned char c = static_cast<unsigned char>(ch);
+
+        if (isalpha(c)) {
             hasLetter = true;
         }
-        else if (ch != ' ') {
+        else if (!isdigit(c) &&
+                 ch != ' ' &&
+                 ch != '+' &&
+                 ch != '&' &&
+                 ch != '-' &&
+                 ch != '_' &&
+                 ch != '.') {
             return false;
         }
     }
@@ -123,7 +131,7 @@ string readTitle(const string& prompt) {
             return title;
         }
 
-        cout << "Invalid title! Use alphabets and spaces only.\n";
+        cout << "Invalid title! Use letters, numbers, spaces and valid symbols.\n";
     }
 }
 
